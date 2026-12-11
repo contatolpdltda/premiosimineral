@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2A0B3D">
+<title>Check-in do Prêmio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE work (recepção de evento, uso rápido em tablet, pouca luz)
+   IDEA a prancheta da recepcionista: lista com o nome grande e um botão por pessoa
+   PICTURE a lista em si; nas mesas, a planta do salão com palco e as duas alas reservadas
+   COLOUR açaí profundo #1A0726, ink branco, ouro #E6C21C para reservados, verde #2FBF71 para presente
+   TYPE Barlow 800 nos nomes e números, Barlow 400/600 no resto
+   LAYOUT barra fixa com contadores e abas; abaixo, busca grande e lista; no tablet deitado a lista ocupa a largura toda */
+@font-face{font-family:B;font-weight:400;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:B;font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:B;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:B;font-weight:800;src:url(fonts/barlow-latin-800-normal.woff2) format('woff2')}
+:root{--bg:#1A0726;--bg2:#24093A;--card:#2C0E44;--line:#46205F;--ink:#FFFFFF;--mut:#C7B3DA;--gold:#E6C21C;--ok:#2FBF71;--okbg:#103B2A;--warn:#FF8A5B;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 B,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.top{position:sticky;top:0;z-index:20;background:#2A0B3D;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 var(--line)}
+.row1{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.row1 img{height:34px;width:auto}
+.cont{display:flex;gap:18px;margin-left:auto;align-items:baseline}
+.cont b{font-weight:800;font-size:28px;font-variant-numeric:tabular-nums}
+.cont span{color:var(--mut);font-size:14px;display:block;line-height:1}
+.menu{width:44px;height:44px;border-radius:10px;font-size:26px;line-height:44px;color:var(--mut)}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tab{flex:1;max-width:220px;padding:12px 10px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+main{padding:14px max(16px,env(safe-area-inset-right,0px)) 120px max(16px,env(safe-area-inset-left,0px));max-width:1280px;margin:0 auto}
+.busca{position:relative;display:flex;gap:10px;flex-wrap:wrap}
+.busca input{flex:1 1 320px;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);padding:0 52px 0 18px;font-size:21px;outline:none}
+.busca input:focus{border-color:var(--gold)}
+.limpa{position:absolute;left:calc(100% - 56px);top:7px;width:44px;height:44px;font-size:26px;color:var(--mut)}
+.wrapq{position:relative;flex:1 1 320px;display:flex}
+.wrapq input{width:100%}
+.wrapq .limpa{left:auto;right:6px}
+.btn{height:58px;padding:0 18px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:700;white-space:nowrap}
+.chips{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:999px;background:var(--bg2);border:1.5px solid var(--line);color:var(--mut);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2A0B3D}
+.lista{display:flex;flex-direction:column;gap:8px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 12px 12px 16px;background:var(--card);border-radius:14px;border:1.5px solid transparent}
+.g .nm{font-weight:800;font-size:21px;line-height:1.15;overflow-wrap:anywhere}
+.g .sub{color:var(--mut);font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.loc{font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px;background:var(--bg2);color:var(--mut);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.loc.res{color:var(--gold);background:rgba(230,194,28,.12);box-shadow:inset 0 0 0 1.5px rgba(230,194,28,.5)}
+.pres{width:150px;height:56px;border-radius:12px;background:#3A1656;border:2px solid #6A3D8C;font-weight:800;font-size:18px}
+.g.on{background:var(--okbg);border-color:var(--ok)}
+.g.on .pres{background:var(--ok);border-color:var(--ok);color:#06210F}
+.g .conf{display:none;grid-column:1/-1;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.g.ask .conf{display:flex}
+.conf button{height:46px;padding:0 18px;border-radius:10px;font-weight:700;background:var(--bg2);border:1.5px solid var(--line)}
+.conf .sim{background:var(--warn);color:#2A0B0B;border-color:var(--warn)}
+.vazio{padding:28px;text-align:center;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:var(--ok);color:#06210F;border-radius:16px;padding:14px 22px;font-weight:800;font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:calc(100vw - 32px);text-align:center}
+.toast small{display:block;font-weight:700;font-size:17px}
+/* mesas */
+.palco{background:#3A1656;border-radius:14px 14px 40px 40px;text-align:center;padding:14px;font-weight:800;letter-spacing:.2em;color:var(--mut);margin-bottom:14px}
+.salao{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.ala,.centro{background:var(--bg2);border-radius:14px;padding:10px}
+.ala h3,.centro h3{font-size:14px;color:var(--mut);font-weight:700;margin:2px 4px 8px}
+.grade{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.centro .grade{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.mesa{border-radius:14px;background:var(--card);border:2px solid var(--line);padding:10px 8px;text-align:center;min-height:86px}
+.mesa.res{border-color:rgba(230,194,28,.6)}
+.mesa b{display:block;font-weight:800;font-size:16px;line-height:1.15;overflow-wrap:anywhere}
+.mesa span{display:block;color:var(--mut);font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+.mesa.cheia{border-color:var(--warn)}
+.mesa .bar{height:6px;border-radius:3px;background:var(--bg);margin-top:6px;overflow:hidden}
+.mesa .bar i{display:block;height:100%;background:var(--ok)}
+.mesa .bar i.al{background:#6A3D8C}
+.dica{color:var(--mut);font-size:15px;margin:12px 2px}
+.folha{position:fixed;inset:0;z-index:40;background:rgba(10,2,16,.6);display:flex;justify-content:flex-end}
+.folha .in{width:min(560px,100%);height:100%;background:var(--bg2);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 40px;border-left:1px solid var(--line)}
+.folha h2{font-size:24px;font-weight:800;margin-bottom:12px}
+.campo{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-weight:600;color:var(--mut);font-size:15px}
+.campo input,.campo select{height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:19px;color:var(--ink)}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card);margin-bottom:6px}
+.mini .nm{font-weight:700;font-size:17px}
+.mini .sub{color:var(--mut);font-size:14px}
+.mini button{height:44px;min-width:44px;padding:0 12px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-weight:700}
+.mini.on{box-shadow:inset 4px 0 0 var(--ok)}
+.sec{margin:18px 0 8px;font-weight:800;font-size:17px}
+/* painel */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mut);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}
+.box{background:var(--bg2);border-radius:14px;padding:14px 16px}
+.box h3{font-size:18px;font-weight:800;margin-bottom:10px}
+.br{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.br .t{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}
+.br .t i{display:block;height:100%;background:var(--ok)}
+.br em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.hist{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:10px}
+.hist div{flex:1;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.hist div span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--mut);white-space:nowrap}
+.ult{font-size:15px;padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.trava{min-height:100%;display:grid;place-items:center;padding:24px}
+.trava .in{width:min(440px,100%);text-align:center}
+.trava img{width:260px;margin-bottom:24px}
+.trava input{width:100%;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);padding:0 16px;font-size:21px;text-align:center;margin:14px 0}
+.trava button{width:100%;height:58px;border-radius:14px;background:var(--gold);color:#2A0B3D;font-weight:800;font-size:20px}
+.erro{color:var(--warn);font-weight:700;min-height:24px}
+.nota{color:var(--mut);font-size:14px;margin-top:6px}
+@media(max-width:900px){.salao{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.centro{grid-column:1/-1;order:3}}
+@media(max-width:640px){.g{grid-template-columns:minmax(0,1fr) auto}.g .loc{grid-column:1;justify-self:start}.g .pres{grid-row:1/3;grid-column:2;width:120px}.cont b{font-size:22px}.row1 img{height:26px}.br{grid-template-columns:110px minmax(0,1fr) 60px}}
+</style>
+</head>
+<body>
+<div id="trava" class="trava" hidden>
+  <div class="in">
+    <img src="logo.png" alt="13º Prêmio Simineral de Comunicação 2026">
+    <div style="font-weight:800;font-size:24px">Check-in dos convidados</div>
+    <div class="nota">Digite a senha para liberar a lista neste tablet. Só é preciso fazer isso uma vez, com internet.</div>
+    <form id="ftrava"><input id="senha" type="password" autocomplete="off" placeholder="Senha" aria-label="Senha"><button>Liberar lista</button></form>
+    <div class="erro" id="erroTrava"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="row1">
+    <img src="logo.png" alt="Prêmio Simineral 2026">
+    <div class="cont">
+      <div><b id="kPres">0</b><span>presentes</span></div>
+      <div><b id="kLista">0</b><span>na lista</span></div>
+    </div>
+    <button class="menu" id="bMenu" aria-label="Opções">⋮</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="recepcao" aria-selected="true">Recepção</button>
+    <button class="tab" role="tab" data-v="mesas" aria-selected="false">Mesas</button>
+    <button class="tab" role="tab" data-v="painel" aria-selected="false">Painel</button>
+  </nav>
+</header>
+<main>
+  <section id="v-recepcao">
+    <div class="busca">
+      <div class="wrapq"><input id="q" type="search" placeholder="Buscar nome, empresa ou veículo" autocomplete="off" aria-label="Buscar convidado"><button class="limpa" id="bLimpa" aria-label="Limpar busca" hidden>×</button></div>
+      <button class="btn" id="bNovo">+ Fora da lista</button>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip" data-f="todos" aria-pressed="true">Todos</button>
+      <button class="chip" data-f="aguard" aria-pressed="false">Aguardando</button>
+      <button class="chip" data-f="pres" aria-pressed="false">Presentes</button>
+      <button class="chip" data-f="res" aria-pressed="false">Mesas reservadas</button>
+    </div>
+    <div class="lista" id="lista"></div>
+    <div class="vazio" id="vazio" hidden>Ninguém encontrado. Confira a grafia ou use “+ Fora da lista”.</div>
+  </section>
+  <section id="v-mesas" hidden>
+    <div class="palco">PALCO</div>
+    <div class="salao">
+      <div class="ala"><h3>Reservadas · lado esquerdo</h3><div class="grade" id="alaE"></div></div>
+      <div class="centro"><h3>Mesas gerais</h3><div class="grade" id="centro"></div><button class="btn" id="bAddMesa" style="margin-top:10px;width:100%;height:48px">+ Mesa</button></div>
+      <div class="ala"><h3>Reservadas · lado direito</h3><div class="grade" id="alaD"></div></div>
+    </div>
+    <p class="dica">Toque numa mesa para mudar o nome, a quantidade de lugares e quem senta nela. A planta é provisória até chegar o mapa oficial.</p>
+  </section>
+  <section id="v-painel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <div class="box"><h3>Presença por grupo</h3><div id="pGrupos"></div></div>
+      <div class="box"><h3>Chegadas a cada 15 minutos</h3><div class="hist" id="pHist"></div><div style="height:22px"></div></div>
+      <div class="box"><h3>Mesas reservadas</h3><div id="pMesas"></div></div>
+      <div class="box"><h3>Últimas chegadas</h3><div id="pUlt"></div></div>
+    </div>
+    <p class="dica" id="pNota"></p>
+  </section>
+</main>
+</div>
+<div id="folha" class="folha" hidden><div class="in" id="folhaIn"></div></div>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fImport" accept=".json,application/json" hidden>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const hora = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+const SETOR = { Emerson: 'Mesas Emerson', Baranov: 'Mesa Baranov', Autoridades: 'Mesa Autoridades', Reservada: 'Área reservada' };
+/* planta provisória: 12 reservadas (6 de cada lado) + mesas gerais */
+const MESAS0 = [
+  ['R1', 'Emerson 1', 'E', 'Emerson'], ['R2', 'Emerson 2', 'E', 'Emerson'], ['R3', 'Baranov', 'E', 'Baranov'],
+  ['R4', 'Diretoria Simineral', 'E', 'Reservada'], ['R5', 'Autoridades', 'E', 'Autoridades'], ['R6', 'Reservada', 'E', ''],
+  ['R7', 'Associadas 1', 'D', 'Reservada'], ['R8', 'Associadas 2', 'D', 'Reservada'], ['R9', 'Associadas 3', 'D', 'Reservada'],
+  ['R10', 'Reservada', 'D', ''], ['R11', 'Mesa 11', 'D', ''], ['R12', 'Mesa 12', 'D', '']
+].map(([id, nome, lado, grupo]) => ({ id, nome, lado, grupo, cap: 10, res: true }));
+for (let i = 13; i <= 32; i++) MESAS0.push({ id: 'G' + i, nome: 'Mesa ' + i, lado: 'C', grupo: '', cap: 8, res: false });
+const PRE = { Baranov: 'R3', Autoridades: 'R5' };  // grupos que cabem numa mesa só
+
+let LISTA = [], VERSAO = '', S = null, filtro = 'todos', q = '', salvarT = 0;
+const novoEstado = () => ({ tablet: 'Tablet', pres: {}, mesa: {}, mesas: {}, extras: {} });
+function salvar() { clearTimeout(salvarT); salvarT = setTimeout(() => {
+  const ok1 = ls.set('ck_estado', S); let ok2 = false;
+  try { history.replaceState(null, '', '#s=' + encodeURIComponent(JSON.stringify(S))); ok2 = true; } catch (e) {}
+  idb.set(S).catch(() => 0);
+  if (!ok1 && !ok2) toast('Atenção: não consegui salvar neste tablet', 'exporte as marcações pelo menu ⋮', true); }, 150); }
+const idb = { db: null,
+  abre() { return this.db || (this.db = new Promise((ok, no) => { try { const r = indexedDB.open('checkin', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } })); },
+  async set(v) { const d = await this.abre(); return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(JSON.parse(JSON.stringify(v)), 'estado'); t.oncomplete = ok; t.onerror = () => no(t.error); }); },
+  async get() { const d = await this.abre(); return new Promise((ok, no) => { const r = d.transaction('kv').objectStore('kv').get('estado'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); } };
+function doHash() { try { const m = location.hash.match(/^#s=(.+)$/); return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch (e) { return null; } }
+function todos() { return LISTA.concat(Object.values(S.extras)); }
+function mesasAtuais() {
+  const out = MESAS0.map(m => Object.assign({}, m, S.mesas[m.id] || {}));
+  for (const [id, m] of Object.entries(S.mesas)) if (!MESAS0.some(x => x.id === id)) out.push(Object.assign({ id, lado: 'C', grupo: '', cap: 8, res: false }, m));
+  return out.filter(m => !m.del);
+}
+function mesaDe(g) { const a = S.mesa[g.id]; if (a && a.m !== undefined) return a.m; return PRE[g.s] || ''; }
+function local(g) {
+  const id = mesaDe(g); if (id) { const m = mesasAtuais().find(x => x.id === id); if (m) return { t: m.nome, res: m.res }; }
+  return g.s ? { t: SETOR[g.s], res: true } : { t: 'Mesas gerais', res: false };
+}
+
+/* ---------- desbloqueio da lista ---------- */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function abrir(pw, enc) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pl = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pl));
+}
+async function buscaDados() { const r = await fetch('dados.enc.json', { cache: 'no-store' }); if (!r.ok) throw new Error('sem dados'); return r.json(); }
+$('#ftrava').addEventListener('submit', async ev => {
+  ev.preventDefault(); const pw = $('#senha').value.trim(); $('#erroTrava').textContent = 'Abrindo…';
+  try { const d = await abrir(pw, await buscaDados()); ls.set('ck_lista', d); ls.set('ck_pw', pw); iniciar(d); }
+  catch (e) { $('#erroTrava').textContent = (e && e.name === 'OperationError') ? 'Senha incorreta.' : 'Não consegui carregar a lista. Confira a internet e tente de novo.'; }
+});
+async function atualizaLista(manual) {
+  const pw = ls.get('ck_pw'); if (!pw) return;
+  try { const enc = await buscaDados(); if (enc.versao === VERSAO && !manual) return; const d = await abrir(pw, enc); if (d.versao !== VERSAO) { ls.set('ck_lista', d); LISTA = d.lista; VERSAO = d.versao; montaLista(); render(); if (manual) toast('Lista atualizada', 'versão ' + d.versao); } else if (manual) toast('A lista já é a mais nova', 'versão ' + d.versao); }
+  catch (e) { if (manual) toast('Sem internet agora', 'a lista guardada continua valendo', true); }
+}
+
+/* ---------- recepção ---------- */
+const ROWS = new Map();
+function montaLista() {
+  const box = $('#lista'); box.textContent = ''; ROWS.clear();
+  const arr = todos().slice().sort((a, b) => norm(a.n).localeCompare(norm(b.n)));
+  for (const g of arr) {
+    const el = document.createElement('div'); el.className = 'g'; el.dataset.id = g.id;
+    el.innerHTML = `<div><div class="nm">${esc(g.n)}</div><div class="sub">${esc([g.e, g.c].filter(Boolean).join(' · ') || (g.x ? 'Fora da lista' : ''))}</div></div><div class="loc"></div><button class="pres">Presente</button>
+      <div class="conf">Desmarcar a presença de ${esc(g.n.split(' ')[0])}? <button class="sim">Desmarcar</button><button class="nao">Manter</button></div>`;
+    el._k = norm([g.n, g.e, g.c].join(' ')); el._g = g;
+    box.appendChild(el); ROWS.set(g.id, el); pinta(el);
+  }
+  filtra();
+}
+function pinta(el) {
+  const g = el._g, p = S.pres[g.id], l = local(g);
+  el.classList.toggle('on', !!p); el.classList.remove('ask');
+  el.querySelector('.pres').textContent = p ? '✓ ' + hora(p.t) : 'Presente';
+  const lc = el.querySelector('.loc'); lc.textContent = l.t; lc.classList.toggle('res', l.res);
+}
+function filtra() {
+  const termos = norm(q).split(/\s+/).filter(Boolean); let n = 0;
+  for (const el of ROWS.values()) {
+    const g = el._g, p = !!S.pres[g.id];
+    let ok = termos.every(t => el._k.includes(t));
+    if (ok && filtro === 'aguard') ok = !p; if (ok && filtro === 'pres') ok = p; if (ok && filtro === 'res') ok = local(g).res;
+    el.hidden = !ok; if (ok) n++;
+  }
+  $('#vazio').hidden = n > 0;
+}
+$('#lista').addEventListener('click', ev => {
+  const el = ev.target.closest('.g'); if (!el) return; const g = el._g;
+  if (ev.target.closest('.pres')) {
+    if (S.pres[g.id]) { el.classList.add('ask'); return; }
+    S.pres[g.id] = { t: new Date().toISOString(), tb: S.tablet }; salvar(); pinta(el); contadores();
+    const l = local(g); toast('✓ ' + g.n, l.t); if (filtro === 'aguard') setTimeout(filtra, 900);
+    if (q) { $('#q').select(); }
+  } else if (ev.target.closest('.sim')) { delete S.pres[g.id]; salvar(); pinta(el); contadores(); filtra(); }
+  else if (ev.target.closest('.nao')) el.classList.remove('ask');
+});
+let qT = 0;
+$('#q').addEventListener('input', e => { clearTimeout(qT); q = e.target.value; $('#bLimpa').hidden = !q; qT = setTimeout(filtra, 90); });
+$('#bLimpa').addEventListener('click', () => { q = ''; $('#q').value = ''; $('#bLimpa').hidden = true; filtra(); $('#q').focus(); });
+$('#chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; filtro = c.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); filtra(); });
+$('#bNovo').addEventListener('click', () => {
+  folha(`<h2>Convidado fora da lista</h2>
+    <label class="campo">Nome<input id="nNome" autocomplete="off" value="${esc(q)}"></label>
+    <label class="campo">Empresa ou veículo<input id="nEmp" autocomplete="off"></label>
+    <label class="campo">Mesa<select id="nMesa"><option value="">Mesas gerais</option>${mesasAtuais().map(m => `<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('')}</select></label>
+    <div class="linha"><button class="btn" id="nOk" style="background:var(--ok);color:#06210F;border-color:var(--ok)">Registrar presença</button><button class="btn" data-fecha>Cancelar</button></div>
+    <p class="nota">Fica marcado como “fora da lista” no painel e na exportação.</p>`);
+  $('#nOk').onclick = () => {
+    const n = $('#nNome').value.trim(); if (!n) { $('#nNome').focus(); return; }
+    const id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    S.extras[id] = { id, n, e: $('#nEmp').value.trim(), c: '', k: 'Fora da lista', s: '', x: 1, tb: S.tablet };
+    S.pres[id] = { t: new Date().toISOString(), tb: S.tablet }; if ($('#nMesa').value) S.mesa[id] = { m: $('#nMesa').value, t: Date.now() };
+    salvar(); fechaFolha(); montaLista(); contadores(); toast('✓ ' + n, local(S.extras[id]).t);
+  };
+});
+
+/* ---------- mesas ---------- */
+function ocup(id) { let al = 0, pr = 0; for (const g of todos()) if (mesaDe(g) === id) { al++; if (S.pres[g.id]) pr++; } return { al, pr }; }
+function renderMesas() {
+  const ms = mesasAtuais(); const tile = m => { const o = ocup(m.id), pct = v => Math.min(100, Math.round(100 * v / Math.max(1, m.cap)));
+    return `<button class="mesa ${m.res ? 'res' : ''} ${o.al > m.cap ? 'cheia' : ''}" data-m="${esc(m.id)}"><b>${esc(m.nome)}</b><span>${o.pr} chegaram · ${o.al}/${m.cap}</span><div class="bar"><i style="width:${pct(o.pr)}%"></i></div></button>`; };
+  $('#alaE').innerHTML = ms.filter(m => m.lado === 'E').map(tile).join('');
+  $('#alaD').innerHTML = ms.filter(m => m.lado === 'D').map(tile).join('');
+  $('#centro').innerHTML = ms.filter(m => m.lado === 'C').map(tile).join('');
+}
+document.querySelector('.salao').addEventListener('click', e => { const t = e.target.closest('.mesa'); if (t) abreMesa(t.dataset.m); });
+$('#bAddMesa').addEventListener('click', () => { const ms = mesasAtuais(); let n = 13; while (ms.some(m => m.id === 'G' + n) || S.mesas['G' + n]) n++; S.mesas['G' + n] = { nome: 'Mesa ' + n, cap: 8, lado: 'C', res: false, grupo: '', t: Date.now() }; salvar(); renderMesas(); abreMesa('G' + n); });
+function setMesa(id, patch) { S.mesas[id] = Object.assign({}, S.mesas[id] || {}, patch, { t: Date.now() }); salvar(); }
+function abreMesa(id) {
+  const m = mesasAtuais().find(x => x.id === id); if (!m) return;
+  const sentados = todos().filter(g => mesaDe(g) === id).sort((a, b) => norm(a.n).localeCompare(norm(b.n)));
+  const sug = m.grupo ? todos().filter(g => g.s === m.grupo && !mesaDe(g)).sort((a, b) => norm(a.e + a.n).localeCompare(norm(b.e + b.n))) : [];
+  const mini = (g, acao, rot) => `<div class="mini ${S.pres[g.id] ? 'on' : ''}"><div><div class="nm">${esc(g.n)}</div><div class="sub">${esc(g.e || '')}${S.pres[g.id] ? ' · chegou ' + hora(S.pres[g.id].t) : ''}</div></div><button data-a="${acao}" data-g="${esc(g.id)}">${rot}</button></div>`;
+  folha(`<h2>${esc(m.nome)}</h2>
+    <div class="linha"><label class="campo" style="flex:1 1 220px">Nome da mesa<input id="mNome" value="${esc(m.nome)}" autocomplete="off"></label>
+    <label class="campo" style="width:120px">Lugares<input id="mCap" type="number" min="1" max="30" value="${m.cap}"></label></div>
+    <div class="sec">Nesta mesa (${sentados.length})</div>${sentados.map(g => mini(g, 'tira', 'Tirar')).join('') || '<p class="nota">Ninguém alocado ainda.</p>'}
+    ${sug.length ? `<div class="sec">Do grupo ${esc(SETOR[m.grupo])} sem mesa definida (${sug.length})</div>${sug.map(g => mini(g, 'poe', '+ Pôr aqui')).join('')}` : ''}
+    <div class="sec">Adicionar outro convidado</div><input id="mBusca" style="width:100%;height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:19px" placeholder="Buscar nome ou empresa" autocomplete="off"><div id="mRes"></div>
+    <div class="linha" style="margin-top:18px"><button class="btn" data-fecha>Fechar</button>${!sentados.length && !MESAS0.some(x => x.id === id) ? '<button class="btn" id="mDel">Apagar mesa</button>' : ''}</div>`);
+  $('#mNome').onchange = e => { setMesa(id, { nome: e.target.value.trim() || m.nome }); renderMesas(); repinta(); };
+  $('#mCap').onchange = e => { setMesa(id, { cap: Math.max(1, +e.target.value || m.cap) }); renderMesas(); };
+  if ($('#mDel')) $('#mDel').onclick = () => { setMesa(id, { del: 1 }); fechaFolha(); renderMesas(); };
+  $('#mBusca').oninput = e => { const t = norm(e.target.value).split(/\s+/).filter(Boolean); if (!t.length) { $('#mRes').innerHTML = ''; return; }
+    $('#mRes').innerHTML = todos().filter(g => mesaDe(g) !== id && t.every(x => norm(g.n + ' ' + g.e).includes(x))).slice(0, 12).map(g => mini(g, 'poe', '+ Pôr aqui')).join(''); };
+  $('#folhaIn').onclick = e => { const b = e.target.closest('button[data-a]'); if (!b) return; const gid = b.dataset.g;
+    S.mesa[gid] = { m: b.dataset.a === 'poe' ? id : '', t: Date.now() }; salvar(); renderMesas(); repinta(); abreMesa(id); };
+}
+function repinta() { for (const el of ROWS.values()) pinta(el); }
+
+/* ---------- painel ---------- */
+function renderPainel() {
+  const T = todos(), P = T.filter(g => S.pres[g.id]), ext = Object.keys(S.extras).length;
+  $('#kpis').innerHTML = [[P.length, 'presentes'], [LISTA.length ? Math.round(100 * P.filter(g => !g.x).length / LISTA.length) + '%' : '0%', 'da lista chegou'], [LISTA.length - P.filter(g => !g.x).length, 'ainda não chegaram'], [ext, 'fora da lista']]
+    .map(([v, t]) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join('');
+  const grupos = {}; for (const g of T) { const k = g.k || 'Convidado'; grupos[k] = grupos[k] || [0, 0]; grupos[k][1]++; if (S.pres[g.id]) grupos[k][0]++; }
+  $('#pGrupos').innerHTML = Object.entries(grupos).sort((a, b) => b[1][1] - a[1][1]).map(([k, [p, t]]) => `<div class="br"><span>${esc(k)}</span><div class="t"><i style="width:${Math.round(100 * p / Math.max(1, t))}%"></i></div><em>${p}/${t}</em></div>`).join('');
+  const ts = P.map(g => new Date(S.pres[g.id].t).getTime()).sort((a, b) => a - b);
+  if (ts.length) { const q15 = 15 * 60e3, ini = Math.floor(ts[0] / q15) * q15, fim = Math.floor(ts[ts.length - 1] / q15) * q15, bins = [];
+    for (let t = ini; t <= fim && bins.length < 40; t += q15) bins.push([t, 0]); for (const t of ts) { const i = Math.floor((t - ini) / q15); if (bins[i]) bins[i][1]++; }
+    const mx = Math.max(...bins.map(b => b[1])); $('#pHist').innerHTML = bins.map(([t, n], i) => `<div style="height:${Math.round(100 * n / mx)}%" title="${n}">${i % Math.ceil(bins.length / 8) === 0 ? `<span>${hora(t)}</span>` : ''}</div>`).join(''); }
+  else $('#pHist').innerHTML = '<p class="nota">As chegadas aparecem aqui.</p>';
+  $('#pMesas').innerHTML = mesasAtuais().filter(m => m.res).map(m => { const o = ocup(m.id); return `<div class="br"><span>${esc(m.nome)}</span><div class="t"><i style="width:${Math.round(100 * o.pr / Math.max(1, m.cap))}%"></i></div><em>${o.pr}/${o.al}</em></div>`; }).join('') + '<p class="nota">chegaram / alocados</p>';
+  $('#pUlt').innerHTML = P.sort((a, b) => S.pres[b.id].t.localeCompare(S.pres[a.id].t)).slice(0, 12).map(g => `<div class="ult"><span>${esc(g.n)}</span><span style="color:var(--mut)">${hora(S.pres[g.id].t)}</span></div>`).join('') || '<p class="nota">Ninguém chegou ainda.</p>';
+  $('#pNota').textContent = `Este painel mostra as marcações deste tablet (${S.tablet}). Para somar os tablets, use ⋮ › Juntar marcações de outro tablet. Lista versão ${VERSAO}.`;
+}
+
+/* ---------- menu, exportar e juntar tablets ---------- */
+function baixa(nome, texto, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const carimbo = () => { const d = new Date(); return `${d.getDate()}-${d.getMonth() + 1}_${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`; };
+function csv() {
+  const c = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const linhas = [['Nome', 'Empresa / veículo', 'Cargo', 'Grupo', 'Mesa', 'Presente', 'Hora', 'Tablet'].map(c).join(';')];
+  for (const g of todos().sort((a, b) => norm(a.n).localeCompare(norm(b.n)))) { const p = S.pres[g.id]; linhas.push([g.n, g.e, g.c, g.k, local(g).t, p ? 'Sim' : 'Não', p ? hora(p.t) : '', p ? p.tb : ''].map(c).join(';')); }
+  return '﻿' + linhas.join('\r\n');
+}
+function juntar(o) {
+  let n = 0;
+  for (const [id, x] of Object.entries(o.extras || {})) if (!S.extras[id]) { S.extras[id] = x; }
+  for (const [id, p] of Object.entries(o.pres || {})) { if (!S.pres[id] || p.t < S.pres[id].t) { if (!S.pres[id]) n++; S.pres[id] = p; } }
+  for (const [id, a] of Object.entries(o.mesa || {})) if (!S.mesa[id] || (a.t || 0) > (S.mesa[id].t || 0)) S.mesa[id] = a;
+  for (const [id, m] of Object.entries(o.mesas || {})) if (!S.mesas[id] || (m.t || 0) > (S.mesas[id].t || 0)) S.mesas[id] = m;
+  return n;
+}
+$('#fImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!o || !o.pres) throw 0; const n = juntar(o); salvar(); montaLista(); contadores(); renderMesas(); renderPainel(); fechaFolha(); toast('Marcações juntadas', `${n} presenças novas de ${o.tablet || 'outro tablet'}`); }
+  catch (er) { toast('Arquivo não reconhecido', 'use o arquivo exportado por este app', true); }
+});
+$('#bMenu').addEventListener('click', () => {
+  folha(`<h2>Opções</h2>
+    <label class="campo">Nome deste tablet<input id="oTab" value="${esc(S.tablet)}" autocomplete="off"></label>
+    <div class="sec">Exportar</div>
+    <div class="linha"><button class="btn" id="oCsv">Baixar lista de presença (planilha)</button><button class="btn" id="oJson">Exportar marcações para outro tablet</button></div>
+    <div class="sec">Juntar tablets</div>
+    <button class="btn" id="oImp">Juntar marcações de outro tablet</button>
+    <p class="nota">No fim, cada tablet exporta o arquivo e um tablet junta todos. Dá para enviar o arquivo por Quick Share, Bluetooth ou cabo, sem internet.</p>
+    <div class="sec">Lista</div>
+    <div class="linha" ${window.EMBED ? 'hidden' : ''}><button class="btn" id="oAtu">Procurar lista nova (precisa de internet)</button></div>
+    <p class="nota">Versão da lista neste tablet: ${esc(VERSAO)} · ${LISTA.length} convidados.</p>
+    ${instalar ? '<div class="sec">Aplicativo</div><button class="btn" id="oInst">Instalar neste tablet</button>' : ''}
+    <div class="sec">Zerar</div>
+    <button class="btn" id="oZera">Apagar as marcações deste tablet</button><div id="oZeraC"></div>
+    <div class="linha" style="margin-top:18px"><button class="btn" data-fecha>Fechar</button></div>`);
+  $('#oTab').onchange = e => { S.tablet = e.target.value.trim() || 'Tablet'; salvar(); };
+  $('#oCsv').onclick = () => baixa(`presenca_premio_${carimbo()}.csv`, csv(), 'text/csv');
+  $('#oJson').onclick = () => baixa(`marcacoes_${norm(S.tablet).replace(/[^a-z0-9]+/g, '-')}_${carimbo()}.json`, JSON.stringify(S), 'application/json');
+  $('#oImp').onclick = () => $('#fImport').click();
+  $('#oAtu').onclick = () => atualizaLista(true);
+  if ($('#oInst')) $('#oInst').onclick = async () => { instalar.prompt(); await instalar.userChoice; instalar = null; fechaFolha(); };
+  $('#oZera').onclick = () => { $('#oZeraC').innerHTML = '<p class="nota" style="color:var(--warn)">Isso apaga presenças, mesas e convidados fora da lista deste tablet. Exporte antes.</p><div class="linha"><button class="btn" id="oZeraSim" style="background:var(--warn);color:#2A0B0B">Apagar mesmo</button></div>';
+    $('#oZeraSim').onclick = () => { const t = S.tablet; S = novoEstado(); S.tablet = t; salvar(); montaLista(); contadores(); renderMesas(); fechaFolha(); toast('Marcações apagadas', '', true); }; };
+});
+
+/* ---------- comum ---------- */
+function folha(html) { $('#folhaIn').innerHTML = html; $('#folhaIn').onclick = null; $('#folha').hidden = false; }
+function fechaFolha() { $('#folha').hidden = true; $('#folhaIn').innerHTML = ''; }
+$('#folha').addEventListener('click', e => { if (e.target.id === 'folha' || e.target.closest('[data-fecha]')) fechaFolha(); });
+let toastT = 0;
+function toast(t, sub, alerta) { const el = $('#toast'); el.innerHTML = esc(t) + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.background = alerta ? 'var(--warn)' : 'var(--ok)'; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3800); }
+function contadores() { $('#kPres').textContent = Object.keys(S.pres).length; $('#kLista').textContent = LISTA.length; }
+let VIEW = 'recepcao';
+function render() { contadores(); if (VIEW === 'mesas') renderMesas(); if (VIEW === 'painel') renderPainel(); }
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; VIEW = t.dataset.v;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); for (const v of ['recepcao', 'mesas', 'painel']) $('#v-' + v).hidden = v !== VIEW;
+  if (VIEW === 'recepcao') { repinta(); filtra(); } render(); window.scrollTo(0, 0); });
+let instalar = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
+
+function iniciar(d) {
+  LISTA = d.lista; VERSAO = d.versao; S = novoEstado();
+  const salvo = ls.get('ck_estado'), h = doHash();
+  for (const o of [salvo, h]) if (o && o.pres) { juntar(o); if (o.tablet && o.tablet !== 'Tablet') S.tablet = o.tablet; }
+  idb.get().then(o => { if (o && o.pres) { const antes = JSON.stringify(S); juntar(o); if (o.tablet && S.tablet === 'Tablet') S.tablet = o.tablet; if (JSON.stringify(S) !== antes) { salvar(); montaLista(); render(); } } }).catch(() => 0);
+  $('#trava').hidden = true; $('#app').hidden = false; montaLista(); render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => 0);
+  if (!salvo && !h) { salvar(); setTimeout(() => $('#bMenu').click(), 400); } else salvar();
+  if (!window.EMBED) setTimeout(() => atualizaLista(false), 1500);
+}
+const guardada = ls.get('ck_lista');
+if (window.EMBED) iniciar(window.EMBED); else if (guardada && guardada.lista) iniciar(guardada); else { $('#trava').hidden = false; }
+if (!window.EMBED && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => 0);
+}
+</script>
+</body>
+</html>
