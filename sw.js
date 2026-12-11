@@ -1,5 +1,5 @@
 /* Service worker: guarda o app no tablet para funcionar sem internet */
-const CACHE = 'checkin-33432cd629';
+const CACHE = 'checkin-92f0c7902d';
 const ARQ = ["./", "index.html", "manifest.webmanifest", "dados.enc.json", "logo.png", "icon-192.png", "icon-512.png", "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2", "fonts/barlow-latin-700-normal.woff2", "fonts/barlow-latin-800-normal.woff2"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

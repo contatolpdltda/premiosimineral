@@ -164,11 +164,11 @@ main{padding:14px max(16px,env(safe-area-inset-right,0px)) 120px max(16px,env(sa
   <section id="v-mesas" hidden>
     <div class="palco">PALCO</div>
     <div class="salao">
-      <div class="ala"><h3>Reservadas · lado esquerdo</h3><div class="grade" id="alaE"></div></div>
-      <div class="centro"><h3>Mesas gerais</h3><div class="grade" id="centro"></div><button class="btn" id="bAddMesa" style="margin-top:10px;width:100%;height:48px">+ Mesa</button></div>
-      <div class="ala"><h3>Reservadas · lado direito</h3><div class="grade" id="alaD"></div></div>
+      <div class="ala"><h3>Mesas 1 a 7 · lugares com nome</h3><div class="grade" id="alaE"></div></div>
+      <div class="centro"><h3>Outras mesas</h3><div class="grade" id="centro"></div><button class="btn" id="bAddMesa" style="margin-top:10px;width:100%;height:48px">+ Mesa</button></div>
+      <div class="ala"><h3>Mesas 8 a 14 · associadas</h3><div class="grade" id="alaD"></div></div>
     </div>
-    <p class="dica">Toque numa mesa para mudar o nome, a quantidade de lugares e quem senta nela. A planta é provisória até chegar o mapa oficial.</p>
+    <p class="dica">Mapa de mesas oficial do Simineral (11/12). Toque numa mesa para ver quem senta nela e para ocupar os lugares “a definir”. Nas mesas 8 a 14 os lugares são livres para as associadas.</p>
   </section>
   <section id="v-painel" hidden>
     <div class="kpis" id="kpis"></div>
@@ -194,18 +194,21 @@ const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 const hora = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 const SETOR = { Emerson: 'Mesas Emerson', Baranov: 'Mesa Baranov', Autoridades: 'Mesa Autoridades', Reservada: 'Área reservada' };
-/* planta provisória: 12 reservadas (6 de cada lado) + mesas gerais */
+/* mapa de mesas final (Simineral, 11/12): mesas 1 a 7 com nomes; mesas 8 a 14 das associadas, com lugares livres */
+const PLANTA = 'final-1112';
 const MESAS0 = [
-  ['R1', 'Emerson 1', 'E', 'Emerson'], ['R2', 'Emerson 2', 'E', 'Emerson'], ['R3', 'Baranov', 'E', 'Baranov'],
-  ['R4', 'Diretoria Simineral', 'E', 'Reservada'], ['R5', 'Autoridades', 'E', 'Autoridades'], ['R6', 'Reservada', 'E', ''],
-  ['R7', 'Associadas 1', 'D', 'Reservada'], ['R8', 'Associadas 2', 'D', 'Reservada'], ['R9', 'Associadas 3', 'D', 'Reservada'],
-  ['R10', 'Reservada', 'D', ''], ['R11', 'Mesa 11', 'D', ''], ['R12', 'Mesa 12', 'D', '']
-].map(([id, nome, lado, grupo]) => ({ id, nome, lado, grupo, cap: 10, res: true }));
-for (let i = 13; i <= 32; i++) MESAS0.push({ id: 'G' + i, nome: 'Mesa ' + i, lado: 'C', grupo: '', cap: 8, res: false });
-const PRE = { Baranov: 'R3', Autoridades: 'R5' };  // grupos que cabem numa mesa só
+  ['M1', 'Mesa 1 – Emerson', 'Mesa 1', 'E', 'Emerson', 10, 'Institucional. Emerson Rocha também tem lugar na Mesa 2.'],
+  ['M2', 'Mesa 2 – Emerson', 'Mesa 2', 'E', 'Emerson', 10, 'Pessoal. Emerson Rocha também tem lugar nesta mesa (ele aparece na Mesa 1).'],
+  ['M3', 'Mesa 3 – Baranov', 'Mesa 3', 'E', 'Baranov', 10, 'Mesa de honra.'],
+  ['M4', 'Mesa 4 – Autoridades', 'Mesa 4', 'E', 'Autoridades', 10, ''],
+  ['M5', 'Mesa 5 – Autoridades', 'Mesa 5', 'E', 'Autoridades', 10, ''],
+  ['M6', 'Mesa 6 – Convidados institucionais', 'Mesa 6', 'E', '', 10, ''],
+  ['M7', 'Mesa 7 – Convidados institucionais', 'Mesa 7', 'E', '', 10, ''],
+  ['A', 'Mesas 8 a 14 – Associadas', 'Mesas 8 a 14', 'D', '', 70, 'Sete mesas reservadas às empresas associadas do Simineral. Os lugares são livres: cada associada escolhe onde sentar.']
+].map(([id, nome, cur, lado, grupo, cap, obs]) => ({ id, nome, cur, lado, grupo, cap, obs, res: true }));
 
 let LISTA = [], VERSAO = '', S = null, filtro = 'todos', q = '', salvarT = 0;
-const novoEstado = () => ({ tablet: 'Tablet', pres: {}, mesa: {}, mesas: {}, extras: {} });
+const novoEstado = () => ({ tablet: 'Tablet', planta: PLANTA, pres: {}, mesa: {}, mesas: {}, extras: {} });
 function salvar() { clearTimeout(salvarT); salvarT = setTimeout(() => {
   const ok1 = ls.set('ck_estado', S); let ok2 = false;
   try { history.replaceState(null, '', '#s=' + encodeURIComponent(JSON.stringify(S))); ok2 = true; } catch (e) {}
@@ -219,13 +222,15 @@ function doHash() { try { const m = location.hash.match(/^#s=(.+)$/); return m ?
 function todos() { return LISTA.concat(Object.values(S.extras)); }
 function mesasAtuais() {
   const out = MESAS0.map(m => Object.assign({}, m, S.mesas[m.id] || {}));
-  for (const [id, m] of Object.entries(S.mesas)) if (!MESAS0.some(x => x.id === id)) out.push(Object.assign({ id, lado: 'C', grupo: '', cap: 8, res: false }, m));
+  for (const [id, m] of Object.entries(S.mesas)) if (!MESAS0.some(x => x.id === id)) out.push(Object.assign({ id, lado: 'C', grupo: '', cap: 10, res: false, obs: '' }, m));
   return out.filter(m => !m.del);
 }
-function mesaDe(g) { const a = S.mesa[g.id]; if (a && a.m !== undefined) return a.m; return PRE[g.s] || ''; }
+function mesaDe(g) { const a = S.mesa[g.id]; if (a && a.m !== undefined && (a.m === '' || mesasAtuais().some(x => x.id === a.m))) return a.m; return g.m || ''; }
 function local(g) {
-  const id = mesaDe(g); if (id) { const m = mesasAtuais().find(x => x.id === id); if (m) return { t: m.nome, res: m.res }; }
-  return g.s ? { t: SETOR[g.s], res: true } : { t: 'Mesas gerais', res: false };
+  const a = S.mesa[g.id], mexida = a && a.m !== undefined;
+  if (g.lt && !mexida) return { t: g.lt, l: g.lt + ' – Emerson', res: true };   // Emerson Rocha: lugar nas mesas 1 e 2
+  const id = mesaDe(g); if (id) { const m = mesasAtuais().find(x => x.id === id); if (m) return { t: m.cur || m.nome, l: m.nome, res: m.res }; }
+  return { t: 'Sem mesa marcada', l: 'Sem mesa marcada', res: false };
 }
 
 /* ---------- desbloqueio da lista ---------- */
@@ -283,7 +288,7 @@ $('#lista').addEventListener('click', ev => {
   if (ev.target.closest('.pres')) {
     if (S.pres[g.id]) { el.classList.add('ask'); return; }
     S.pres[g.id] = { t: new Date().toISOString(), tb: S.tablet }; salvar(); pinta(el); contadores();
-    const l = local(g); toast('✓ ' + g.n, l.t); if (filtro === 'aguard') setTimeout(filtra, 900);
+    const l = local(g); toast('✓ ' + g.n, l.l); if (filtro === 'aguard') setTimeout(filtra, 900);
     if (q) { $('#q').select(); }
   } else if (ev.target.closest('.sim')) { delete S.pres[g.id]; salvar(); pinta(el); contadores(); filtra(); }
   else if (ev.target.closest('.nao')) el.classList.remove('ask');
@@ -296,7 +301,7 @@ $('#bNovo').addEventListener('click', () => {
   folha(`<h2>Convidado fora da lista</h2>
     <label class="campo">Nome<input id="nNome" autocomplete="off" value="${esc(q)}"></label>
     <label class="campo">Empresa ou veículo<input id="nEmp" autocomplete="off"></label>
-    <label class="campo">Mesa<select id="nMesa"><option value="">Mesas gerais</option>${mesasAtuais().map(m => `<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('')}</select></label>
+    <label class="campo">Mesa<select id="nMesa"><option value="">Sem mesa marcada</option>${mesasAtuais().map(m => `<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('')}</select></label>
     <div class="linha"><button class="btn" id="nOk" style="background:var(--ok);color:#06210F;border-color:var(--ok)">Registrar presença</button><button class="btn" data-fecha>Cancelar</button></div>
     <p class="nota">Fica marcado como “fora da lista” no painel e na exportação.</p>`);
   $('#nOk').onclick = () => {
@@ -304,12 +309,12 @@ $('#bNovo').addEventListener('click', () => {
     const id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     S.extras[id] = { id, n, e: $('#nEmp').value.trim(), c: '', k: 'Fora da lista', s: '', x: 1, tb: S.tablet };
     S.pres[id] = { t: new Date().toISOString(), tb: S.tablet }; if ($('#nMesa').value) S.mesa[id] = { m: $('#nMesa').value, t: Date.now() };
-    salvar(); fechaFolha(); montaLista(); contadores(); toast('✓ ' + n, local(S.extras[id]).t);
+    salvar(); fechaFolha(); montaLista(); contadores(); toast('✓ ' + n, local(S.extras[id]).l);
   };
 });
 
 /* ---------- mesas ---------- */
-function ocup(id) { let al = 0, pr = 0; for (const g of todos()) if (mesaDe(g) === id) { al++; if (S.pres[g.id]) pr++; } return { al, pr }; }
+function ocup(id) { let al = 0, pr = 0; for (const g of todos()) if (mesaDe(g) === id && !g.dup) { al++; if (S.pres[g.id]) pr++; } return { al, pr }; }
 function renderMesas() {
   const ms = mesasAtuais(); const tile = m => { const o = ocup(m.id), pct = v => Math.min(100, Math.round(100 * v / Math.max(1, m.cap)));
     return `<button class="mesa ${m.res ? 'res' : ''} ${o.al > m.cap ? 'cheia' : ''}" data-m="${esc(m.id)}"><b>${esc(m.nome)}</b><span>${o.pr} chegaram · ${o.al}/${m.cap}</span><div class="bar"><i style="width:${pct(o.pr)}%"></i></div></button>`; };
@@ -318,14 +323,14 @@ function renderMesas() {
   $('#centro').innerHTML = ms.filter(m => m.lado === 'C').map(tile).join('');
 }
 document.querySelector('.salao').addEventListener('click', e => { const t = e.target.closest('.mesa'); if (t) abreMesa(t.dataset.m); });
-$('#bAddMesa').addEventListener('click', () => { const ms = mesasAtuais(); let n = 13; while (ms.some(m => m.id === 'G' + n) || S.mesas['G' + n]) n++; S.mesas['G' + n] = { nome: 'Mesa ' + n, cap: 8, lado: 'C', res: false, grupo: '', t: Date.now() }; salvar(); renderMesas(); abreMesa('G' + n); });
+$('#bAddMesa').addEventListener('click', () => { const ms = mesasAtuais(); let n = 15; while (ms.some(m => m.id === 'G' + n) || S.mesas['G' + n]) n++; S.mesas['G' + n] = { nome: 'Mesa ' + n, cap: 10, lado: 'C', res: false, grupo: '', t: Date.now() }; salvar(); renderMesas(); abreMesa('G' + n); });
 function setMesa(id, patch) { S.mesas[id] = Object.assign({}, S.mesas[id] || {}, patch, { t: Date.now() }); salvar(); }
 function abreMesa(id) {
   const m = mesasAtuais().find(x => x.id === id); if (!m) return;
   const sentados = todos().filter(g => mesaDe(g) === id).sort((a, b) => norm(a.n).localeCompare(norm(b.n)));
   const sug = m.grupo ? todos().filter(g => g.s === m.grupo && !mesaDe(g)).sort((a, b) => norm(a.e + a.n).localeCompare(norm(b.e + b.n))) : [];
   const mini = (g, acao, rot) => `<div class="mini ${S.pres[g.id] ? 'on' : ''}"><div><div class="nm">${esc(g.n)}</div><div class="sub">${esc(g.e || '')}${S.pres[g.id] ? ' · chegou ' + hora(S.pres[g.id].t) : ''}</div></div><button data-a="${acao}" data-g="${esc(g.id)}">${rot}</button></div>`;
-  folha(`<h2>${esc(m.nome)}</h2>
+  folha(`<h2>${esc(m.nome)}</h2>${m.obs ? `<p class="nota">${esc(m.obs)}</p>` : ''}
     <div class="linha"><label class="campo" style="flex:1 1 220px">Nome da mesa<input id="mNome" value="${esc(m.nome)}" autocomplete="off"></label>
     <label class="campo" style="width:120px">Lugares<input id="mCap" type="number" min="1" max="30" value="${m.cap}"></label></div>
     <div class="sec">Nesta mesa (${sentados.length})</div>${sentados.map(g => mini(g, 'tira', 'Tirar')).join('') || '<p class="nota">Ninguém alocado ainda.</p>'}
@@ -365,15 +370,17 @@ const carimbo = () => { const d = new Date(); return `${d.getDate()}-${d.getMont
 function csv() {
   const c = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const linhas = [['Nome', 'Empresa / veículo', 'Cargo', 'Grupo', 'Mesa', 'Presente', 'Hora', 'Tablet'].map(c).join(';')];
-  for (const g of todos().sort((a, b) => norm(a.n).localeCompare(norm(b.n)))) { const p = S.pres[g.id]; linhas.push([g.n, g.e, g.c, g.k, local(g).t, p ? 'Sim' : 'Não', p ? hora(p.t) : '', p ? p.tb : ''].map(c).join(';')); }
+  for (const g of todos().sort((a, b) => norm(a.n).localeCompare(norm(b.n)))) { const p = S.pres[g.id]; linhas.push([g.n, g.e, g.c, g.k, local(g).l, p ? 'Sim' : 'Não', p ? hora(p.t) : '', p ? p.tb : ''].map(c).join(';')); }
   return '﻿' + linhas.join('\r\n');
 }
 function juntar(o) {
   let n = 0;
   for (const [id, x] of Object.entries(o.extras || {})) if (!S.extras[id]) { S.extras[id] = x; }
   for (const [id, p] of Object.entries(o.pres || {})) { if (!S.pres[id] || p.t < S.pres[id].t) { if (!S.pres[id]) n++; S.pres[id] = p; } }
-  for (const [id, a] of Object.entries(o.mesa || {})) if (!S.mesa[id] || (a.t || 0) > (S.mesa[id].t || 0)) S.mesa[id] = a;
-  for (const [id, m] of Object.entries(o.mesas || {})) if (!S.mesas[id] || (m.t || 0) > (S.mesas[id].t || 0)) S.mesas[id] = m;
+  if (o.planta === PLANTA) {   // mesas marcadas na planta provisória antiga não valem mais
+    for (const [id, a] of Object.entries(o.mesa || {})) if (!S.mesa[id] || (a.t || 0) > (S.mesa[id].t || 0)) S.mesa[id] = a;
+    for (const [id, m] of Object.entries(o.mesas || {})) if (!S.mesas[id] || (m.t || 0) > (S.mesas[id].t || 0)) S.mesas[id] = m;
+  }
   return n;
 }
 $('#fImport').addEventListener('change', async e => {
